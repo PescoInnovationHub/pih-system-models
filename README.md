@@ -55,6 +55,14 @@ Ogni modello dichiara, per ciascuna grandezza, se è **dato reale**, **stima** o
 I numeri pubblicati negli articoli sono agganciati a test che falliscono, dicendo
 quale cifra è rimasta indietro, se qualcuno ricalibra senza aggiornare i testi.
 
-## Licenza dei dati di terzi
+## Licenza
 
-Dati geografici © OpenStreetMap contributors, licenza ODbL. Dati demografici ISTAT.
+Il codice è open source con licenza [MIT](LICENSE): si può usare, modificare e ridistribuire, anche a scopo
+commerciale, citando gli autori. I dati di OpenStreetMap e ISTAT hanno la loro licenza: vedi
+[DATA-LICENSES.md](DATA-LICENSES.md).
+
+## Lo studio in corso
+
+«Capire Pescopagano» (dicembre 2026 - aprile 2027) chiede chi parte, chi resta e che cosa può invertire la rotta. Gli
+studi in lavorazione stanno nel repository del sito dell'Hub; qui arrivano quando sono verificati, con i dati ISTAT del
+2025 (1.591 abitanti). La versione 0.1.0 parte ancora dalla stima di 1.597.

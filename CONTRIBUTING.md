@@ -4,10 +4,10 @@
 
 | Ramo | A cosa serve |
 |---|---|
-| `master` | solo stati taggati del modello, quelli citati dagli articoli pubblicati |
+| `main` | solo stati taggati del modello, quelli citati dagli articoli pubblicati |
 | `develop` | integrazione: tutto il lavoro confluisce qui |
 | `feature/<nome>` | una issue, un branch, da `develop` |
-| `hotfix/<nome>` | correzione urgente di una cifra pubblicata sbagliata, da `master` |
+| `hotfix/<nome>` | correzione urgente di una cifra pubblicata sbagliata, da `main` |
 
 ## Il giro completo
 
@@ -25,7 +25,7 @@ I branch **non si cancellano** dopo il merge.
 ## Rilasci
 
 Ogni stato del modello che ha prodotto articoli pubblicati riceve un tag su
-`master`, con note che dicono quali cifre sono cambiate rispetto al tag
+`main`, con note che dicono quali cifre sono cambiate rispetto al tag
 precedente e quali articoli vanno riletti di conseguenza.
 
 ## Messaggi di commit

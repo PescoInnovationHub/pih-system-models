@@ -36,7 +36,7 @@ Regole, in ordine di importanza:
    non il *cosa*: il cosa si legge nel diff.
 4. **Merge in `develop` con `--no-ff`**, mai in fast forward, e il branch non si
    cancella: la storia di uno studio è parte dello studio.
-5. **`master` porta solo versioni taggate**: un tag per ogni stato del modello che
+5. **`main` porta solo versioni taggate**: un tag per ogni stato del modello che
    ha prodotto articoli pubblicati, così ogni articolo può puntare a un commit preciso.
 6. **Chiudi l'issue** con un commento che dice cosa hai trovato, anche quando la
    risposta è «non regge». Un risultato negativo chiude la domanda come uno positivo.
