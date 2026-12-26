@@ -6,6 +6,11 @@ Le versioni hanno il significato descritto in `CONTRIBUTING.md`: quello che cont
 
 ## Non rilasciato
 
+### Aggiunto
+- `borgo/sensitivity.js`: analisi di sensibilità a un parametro alla volta (±20%) sulla popolazione 2056, con la fonte di
+  ogni parametro (misurato, letteratura, scelto da noi); `tests/sensitivity.js` aggancia la classifica al modello (#4)
+- nessuna cifra pubblicata cambia: `sim_model.js` resta identico a quello in produzione
+
 ### Cambiato
 - il repository vive nell'organizzazione `PescoInnovationHub`; i vecchi collegamenti continuano a funzionare
 - `LICENSE` contiene solo il testo MIT, così GitHub e gli altri strumenti la riconoscono; le licenze dei dati sono in

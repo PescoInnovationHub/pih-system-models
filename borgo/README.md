@@ -22,3 +22,20 @@ for (const [name, o] of [['Zero founder', {}], ['Scenario PIH', {events:true, su
 ```
 
 Attese: 582 e 1952 abitanti al 2056. Se cambiano, gli articoli vanno riletti.
+
+## Quale numero regge il risultato
+
+```bash
+node borgo/sensitivity.js   # tornado a ±20%, tre scenari pubblicati
+node tests/sensitivity.js   # la classifica agganciata al modello
+```
+
+Al 2056, muovendo un parametro alla volta del 20%:
+
+- **senza fondatori** contano l'emigrazione di base (23%), la mortalità (22%) e la fecondità (16%);
+- **con fondatori** (5 idee l'anno, Scenario PIH) conta prima di tutto il tetto di case disponibili,
+  2.200 abitanti, scelto da noi: sposta lo Scenario PIH di 691 abitanti (35%). Seguono chiusure,
+  posti e passaggi fra stadi delle startup e l'elasticità posti → migrazione, tutti scelti da noi.
+
+La banda pubblicata (`UNCERTAINTY`) muove solo emigrazione e fecondità: negli scenari con fondatori
+non contiene i parametri che pesano di più.

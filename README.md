@@ -48,7 +48,8 @@ Ogni modello dichiara, per ciascuna grandezza, se è **dato reale**, **stima** o
 | Sagome degli edifici | dato reale | OpenStreetMap, ODbL |
 | Altezze degli edifici | stima | derivate dalla superficie: OSM non le riporta |
 | Ordine di spegnimento delle case | convenzione | la periferia prima del centro |
-| Elasticità posti di lavoro → saldo migratorio | stima | è il parametro che regge il risultato |
+| Elasticità posti di lavoro → saldo migratorio | stima | scelta da noi, mai misurata: sposta lo Scenario PIH dell'8% (issue #4) |
+| Case disponibili (tetto di 2.200 abitanti) | stima | scelta da noi: è il numero che regge di più gli scenari con fondatori (issue #4) |
 
 ## Riproducibilità
 
