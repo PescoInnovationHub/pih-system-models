@@ -12,6 +12,8 @@ Le versioni hanno il significato descritto in `CONTRIBUTING.md`: quello che cont
 - `borgo/jobs_retention.js`: il coefficiente posti → migrazione (0,55 l'anno per posto) confrontato con un tetto dai
   dati ISTAT (Conza contro Pescopagano: al massimo 0,047) e con la forma a stock (0,5-1,4 persone per posto, letteratura);
   `tests/jobs_retention.js` aggancia i numeri al modello (#5)
+- `borgo/jobs_retention.js`: forma a livello (popolazione senza posti + k × posti, ogni anno), con 2036, 2046 e 2056
+  per i tre scenari; la forma a variazione resta solo come limite basso (#5)
 - nessuna cifra pubblicata cambia: `sim_model.js` resta identico a quello in produzione
 
 ### Cambiato

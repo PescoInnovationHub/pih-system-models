@@ -4,8 +4,13 @@
    portano 55 persone l'anno, per sempre, finche' ci sono case. Qui si confronta
    quella lettura con due misure esterne:
    1. un tetto dai dati ISTAT di Conza della Campania (zona industriale) contro Pescopagano;
-   2. la forma "a stock": la popolazione segue il livello dei posti, k persone per posto,
-      come il modello fa gia' per il cantiere della diga (1,2 * variazione dei posti).
+   2. la forma "a livello" (letteratura): ogni anno la popolazione con i posti supera quella
+      senza posti di k persone per posto. Un posto che resta aperto si riempie di nuovo, da un
+      giovane che non parte o da qualcuno che arriva, quindi il livello si tiene anche quando
+      i posti non crescono.
+   3. la forma "a variazione" (k * posti nuovi, come il cantiere della diga): resta solo come
+      limite basso. Aggiunge persone solo quando i posti crescono; con posti fermi non aggiunge
+      nessuno, e chi era arrivato invecchia e parte con l'emigrazione di base.
    sim_model.js non cambia: qui se ne legge il testo e lo si riesegue in una sandbox. */
 var fs = require('fs');
 var path = require('path');
@@ -13,6 +18,8 @@ var vm = require('vm');
 
 var SRC = fs.readFileSync(path.join(__dirname, 'sim_model.js'), 'utf8');
 var YEAR_IDX = 30;   // 2056
+var YEARS_SHOWN = { 2036: 10, 2046: 20, 2056: 30 };
+var TODAY = 1591;    // ISTAT, residenti al 1/1/2026 (il modello parte ancora dalla stima 1.597)
 var ELAST = 0.55;
 var JOBS_TERM = 'var netMig = -migBase * scale + 0.55 * (jobs + remoteJobs) * headroom';
 
@@ -29,7 +36,7 @@ var YEARS_OBS = 24;
    E' un minimo: le altre aziende della zona non sono contate. */
 var CONZA_JOBS_MIN = 111 + 55 + 50;
 
-/* Intervallo "a stock" da letteratura, persone residenti per posto nel lungo periodo:
+/* Intervallo "a livello" da letteratura, persone residenti per posto nel lungo periodo:
    quota dei posti presa da chi arriva o resta (Bartik 1991: circa 3/4 nelle citta' USA;
    in Europa molto meno, Decressin e Fatas 1995) per le persone di una famiglia
    (circa 2,2 in Italia, meno per chi arriva da solo o fa il pendolare).
@@ -49,7 +56,7 @@ function istatBound(town, jobs) {
         town: town, expected: round(expected, 1), excess: round(excess, 1),
         perYear: round(excess / YEARS_OBS, 2),
         flowMax: round(excess / YEARS_OBS / jobs, 3),    // tetto per il coefficiente come lo usa il modello
-        stockMax: round(excess / jobs, 2),               // tetto per persone per posto, a stock
+        stockMax: round(excess / jobs, 2),               // tetto per persone per posto, a livello
         modelWouldGive: Math.round(ELAST * jobs * YEARS_OBS)
     };
 }
@@ -71,11 +78,23 @@ function flowModel(k) {
     return load(replaceOnce(SRC, JOBS_TERM, 'var netMig = -migBase * scale + ' + k + ' * (jobs + remoteJobs) * headroom'));
 }
 
-// la popolazione segue il livello dei posti: entra la variazione, come per la diga
-function stockModel(k) {
+// limite basso: entra solo la variazione dei posti, come per la diga
+function variationModel(k) {
     return load(replaceOnce(SRC, JOBS_TERM,
         'var __pj; var __dj = (jobs + remoteJobs) - (__pj || 0); __pj = jobs + remoteJobs;\n' +
         '            var netMig = -migBase * scale + ' + k + ' * __dj * headroom'));
+}
+
+/* La forma a livello: ogni anno il saldo migratorio porta la popolazione a
+   (popolazione dello stesso scenario senza effetto dei posti) + k * posti, senza superare
+   il tetto di case. Se i posti calano, chi e' in piu' parte: vale anche per il lavoro che sparisce.
+   Il divario si chiude ogni anno sulla popolazione di inizio anno, quindi segue i posti con un anno di ritardo. */
+function levelModel(k, base) {
+    var src = replaceOnce(SRC, JOBS_TERM,
+        'var netMig = -migBase * scale + (Math.min(__BASE[t] + ' + k + ' * (jobs + remoteJobs), capPop) - tot)');
+    var sandbox = { window: {}, Math: Math, __BASE: base };
+    vm.runInNewContext(src, sandbox);
+    return sandbox.window.PescoSim;
 }
 
 var SCENARIOS = [
@@ -84,9 +103,24 @@ var SCENARIOS = [
     { name: 'Scenario PIH', opts: { events: true, svc: 8, supp: 8, cap: 6 } }
 ];
 
+function pick(series) {
+    var o = {};
+    Object.keys(YEARS_SHOWN).forEach(function (y) { o[y] = series[YEARS_SHOWN[y]]; });
+    return o;
+}
+
+// popolazione 2036, 2046, 2056 con la forma a livello, k basso / centro / alto
+function levelRun(scenario) {
+    var base = flowModel(0).project(scenario.opts, false).pop;
+    function run(k) { return levelModel(k, base).project(scenario.opts, false); }
+    var lo = run(K_STOCK.lo), mid = run(K_STOCK.mid), hi = run(K_STOCK.hi);
+    return { base: pick(base), lo: pick(lo.pop), mid: pick(mid.pop), hi: pick(hi.pop), jobs: pick(mid.jobs) };
+}
+
 function compare(scenario) {
     function at(M) { return M.project(scenario.opts, false).pop[YEAR_IDX]; }
     var flow = load(SRC).project(scenario.opts, false);
+    var lv = levelRun(scenario);
     return {
         scenario: scenario.name,
         published: flow.pop[YEAR_IDX],
@@ -94,29 +128,41 @@ function compare(scenario) {
         noJobsEffect: at(flowModel(0)),
         noHousingCap: load(SRC).project(Object.assign({ housing: 1e9 }, scenario.opts), false).pop[YEAR_IDX],
         istatCap: at(flowModel(istatBound().flowMax)),
-        stockLo: at(stockModel(K_STOCK.lo)),
-        stockMid: at(stockModel(K_STOCK.mid)),
-        stockHi: at(stockModel(K_STOCK.hi))
+        variationLo: at(variationModel(K_STOCK.lo)),
+        variationMid: at(variationModel(K_STOCK.mid)),
+        variationHi: at(variationModel(K_STOCK.hi)),
+        level: lv
     };
 }
 
 module.exports = {
-    ISTAT: ISTAT, CONZA_JOBS_MIN: CONZA_JOBS_MIN, K_STOCK: K_STOCK, SCENARIOS: SCENARIOS,
-    istatBound: istatBound, flowModel: flowModel, stockModel: stockModel, compare: compare
+    ISTAT: ISTAT, CONZA_JOBS_MIN: CONZA_JOBS_MIN, K_STOCK: K_STOCK, SCENARIOS: SCENARIOS, TODAY: TODAY,
+    istatBound: istatBound, flowModel: flowModel, variationModel: variationModel, levelModel: levelModel,
+    levelRun: levelRun, compare: compare
 };
 
 if (require.main === module) {
     var b = istatBound('conza');
     console.log('Conza: saldo in piu\' rispetto al ritmo di Pescopagano ' + b.excess + ' persone in 24 anni (' +
         b.perYear + '/anno); con almeno ' + CONZA_JOBS_MIN + ' posti: tetto ' + b.flowMax + ' persone/anno per posto, ' +
-        b.stockMax + ' persone per posto a stock; il modello ne darebbe ' + b.modelWouldGive);
+        b.stockMax + ' persone per posto a livello; il modello ne darebbe ' + b.modelWouldGive);
     // Teora fa meglio di Conza senza una zona industriale: gli arrivi non dipendono solo dai posti
     console.log('Teora: saldo in piu\' ' + istatBound('teora', 1).excess + ' persone, senza zona industriale');
-    console.log('\n| scenario | pubblicato 2056 | posti 2056 | senza effetto posti | senza tetto case | tetto ISTAT | stock 0,5 | stock 1,0 | stock 1,4 |');
-    console.log('|---|---|---|---|---|---|---|---|---|');
-    SCENARIOS.forEach(function (s) {
-        var c = compare(s);
+    var rows = SCENARIOS.map(compare);
+    console.log('\n| scenario | pubblicato 2056 | posti 2056 | senza effetto posti | senza tetto case | tetto ISTAT | variazione 0,5 / 1,0 / 1,4 |');
+    console.log('|---|---|---|---|---|---|---|');
+    rows.forEach(function (c) {
         console.log('| ' + [c.scenario, c.published, c.jobs2056, c.noJobsEffect, c.noHousingCap, c.istatCap,
-            c.stockLo, c.stockMid, c.stockHi].join(' | ') + ' |');
+            [c.variationLo, c.variationMid, c.variationHi].join(' / ')].join(' | ') + ' |');
+    });
+    console.log('\nForma a livello, centro k = 1 (intervallo k = 0,5-1,4); oggi ' + TODAY + ' abitanti');
+    console.log('| scenario | 2036 | 2046 | 2056 | in piu\' di senza fondatori al 2056 |');
+    console.log('|---|---|---|---|---|');
+    var none = rows[0].level.mid['2056'];
+    rows.forEach(function (c) {
+        var L = c.level;
+        console.log('| ' + [c.scenario].concat(Object.keys(YEARS_SHOWN).map(function (y) {
+            return L.mid[y] + ' (' + L.lo[y] + '-' + L.hi[y] + ')';
+        }), [(L.mid['2056'] - none) + ' (' + (L.lo['2056'] - none) + '-' + (L.hi['2056'] - none) + ')']).join(' | ') + ' |');
     });
 }

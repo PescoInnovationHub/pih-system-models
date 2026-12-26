@@ -59,6 +59,23 @@ l'unica cosa che lo ferma (Scenario PIH senza tetto: 6.196 abitanti al 2056).
 - **Non è misurabile** con questi dati: Teora fa meglio di Conza (345 persone in più) senza zona
   industriale, quindi gli arrivi non dipendono solo dai posti. I numeri sopra sono un tetto, non una stima.
 
-Con 0,5-1,4 persone per posto lo Scenario PIH al 2056 scende da 1.952 a 652-700 (799 col tetto ISTAT
-sul coefficiente annuo); senza fondatori resta 582. `sim_model.js` non cambia: decidere se cambiare
-le cifre pubblicate spetta a chi approva.
+**La forma a livello** (revisione CTO): ogni anno il saldo porta la popolazione a quella dello stesso
+scenario senza effetto dei posti, più k persone per posto, senza superare il tetto di case. Un posto
+che resta aperto si riempie di nuovo, quindi il livello si tiene anche con posti fermi; se i posti
+spariscono, chi è in più parte. La forma a variazione (k × posti nuovi) resta solo come limite basso:
+con posti fermi non aggiunge nessuno, e chi era arrivato invecchia e parte.
+
+Popolazione, centro k = 1 (intervallo k = 0,5-1,4):
+
+| scenario | 2036 | 2046 | 2056 |
+|---|---|---|---|
+| Senza fondatori | 1.263 | 930 | 582 |
+| 5 idee l'anno | 1.335 (1.302-1.362) | 1.057 (999-1.103) | 750 (678-805) |
+| Scenario PIH | 1.463 (1.367-1.540) | 1.387 (1.112-1.563) | 871 (716-1.173) |
+
+**In una riga:** al 2056 lo Scenario PIH ha 289 abitanti in più di «senza fondatori» (134-591), 5 idee
+l'anno 168 (96-223); nessuno scenario torna ai 1.591 abitanti di oggi in nessun anno fino al 2056
+(massimo 1.572 nel 2042, Scenario PIH con k = 1,4). Il tetto ISTAT sul coefficiente annuo dà 799,
+dentro l'intervallo. La forma a variazione dà 652-700 ed è il limite basso.
+
+`sim_model.js` non cambia: decidere se cambiare le cifre pubblicate spetta a chi approva.
