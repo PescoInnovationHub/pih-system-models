@@ -6,7 +6,11 @@ Le versioni hanno il significato descritto in `CONTRIBUTING.md`: quello che cont
 
 ## Non rilasciato
 
-Lavoro in corso su `develop`.
+### Cambiato
+- il repository vive nell'organizzazione `PescoInnovationHub`; i vecchi collegamenti continuano a funzionare
+- `LICENSE` contiene solo il testo MIT, così GitHub e gli altri strumenti la riconoscono; le licenze dei dati sono in
+  `DATA-LICENSES.md`
+- le regole di rilascio parlano di `main`, il nome vero del ramo
 
 ## 0.1.0 — 28 luglio 2026
 
