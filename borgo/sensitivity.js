@@ -1,5 +1,5 @@
 /* Analisi di sensibilita' a un parametro alla volta (issue #4).
-   sim_model.js resta identico a quello in produzione: qui se ne legge il testo,
+   sim_model.js resta identico a quello del sito: qui se ne legge il testo,
    si cambia un solo numero e lo si riesegue in una sandbox. Se un numero non si
    trova esattamente una volta, lo script si ferma invece di dare un tornado falso. */
 var fs = require('fs');
@@ -30,15 +30,25 @@ function scaleTable(name, anchor) {
 
 var BEFORE_STEP = 'function stepStartups(';
 
-/* fonte: misurato = dato osservato a Pescopagano; letteratura = valore tipico
-   preso da studi o tavole generali; scelto = deciso o tarato da noi. */
+function load(src) {
+    var sandbox = { window: {}, Math: Math };
+    vm.runInNewContext(src, sandbox);
+    return sandbox.window.PescoSim;
+}
+
+// partenze nette di base del modello del sito (8 nella versione importata)
+var MIG_BASE = load(SRC).MIG_BASE;
+
+/* fonte: misurato = dato osservato a Pescopagano; stimato = ricavato dai dati ISTAT
+   di Pescopagano con un modello; letteratura = valore tipico preso da studi o tavole
+   generali; scelto = deciso o tarato da noi. */
 var PARAMS = [
-    { key: 'mig', label: 'Emigrazione di base (persone/anno)', value: '10', source: 'scelto',
-        note: 'tarato sulla serie ISTAT 2001-2025, non misurato direttamente', opt: function (f) { return { mig: 10 * f }; } },
+    { key: 'mig', label: 'Emigrazione di base (persone/anno)', value: String(MIG_BASE), source: 'stimato',
+        note: 'stimato dalla serie ISTAT 2001-2025 con il filtro di Kalman (studio/kalman)', opt: function (f) { return { mig: MIG_BASE * f }; } },
     { key: 'fertMul', label: 'Fecondita\' (figli per donna)', value: '1', source: 'letteratura',
         note: 'curva per eta\' tipica italiana, livello tarato da noi', opt: function (f) { return { fertMul: f }; } },
     { key: 'elast', label: 'Elasticita\' posti -> migrazione', value: '0.55', source: 'scelto',
-        note: 'mai misurato', patch: scaleLiteral('var netMig = -migBase * scale + ', 0.55, ' * (jobs') },
+        note: 'mai misurato', patch: scaleLiteral(': ', 0.55, ' * (jobs') },
     { key: 'trans', label: 'Passaggi fra stadi delle startup', value: '0.15/0.20/0.10', source: 'scelto',
         note: 'nessuna fonte nel codice', patch: scaleTable('TRANS', BEFORE_STEP) },
     { key: 'jobs', label: 'Posti per stadio delle startup', value: '1/3/6/12', source: 'scelto',
@@ -73,12 +83,6 @@ var SCENARIOS = [
     { name: 'Scenario PIH', opts: { events: true, svc: 8, supp: 8, cap: 6 } }
 ];
 
-function load(src) {
-    var sandbox = { window: {}, Math: Math };
-    vm.runInNewContext(src, sandbox);
-    return sandbox.window.PescoSim;
-}
-
 function merge(a, b) {
     var o = {}, k;
     for (k in a) o[k] = a[k];
@@ -105,7 +109,7 @@ function tornado(scenario, step) {
     return { scenario: scenario.name, base: base, step: step, rows: rows };
 }
 
-module.exports = { PARAMS: PARAMS, SCENARIOS: SCENARIOS, tornado: tornado, popAt: popAt };
+module.exports = { PARAMS: PARAMS, SCENARIOS: SCENARIOS, tornado: tornado, popAt: popAt, MIG_BASE: MIG_BASE };
 
 if (require.main === module) {
     SCENARIOS.forEach(function (s) {

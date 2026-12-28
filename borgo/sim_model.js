@@ -3,13 +3,14 @@
 
     var BAND_LABELS = ['0-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30-34', '35-39',
         '40-44', '45-49', '50-54', '55-59', '60-64', '65-69', '70-74', '75-79', '80-84', '85+'];
-    // 1 gennaio 2026: piramide ufficiale ISTAT al 1/1/2025 (1.616 residenti) proiettata di un anno
-    // e riscalata alla stima ISTAT al 1/1/2026 (1.597 residenti).
-    var POP0 = [29, 45, 57, 77, 70, 67, 73, 78, 77, 96, 125, 145, 136, 130, 106, 110, 64, 112];
-    var FEM0 = [15, 23, 32, 34, 29, 36, 38, 39, 32, 47, 66, 69, 71, 67, 54, 60, 31, 60];
-    var MAL0 = POP0.map(function (p, i) { return p - FEM0[i]; });
+    // 1 gennaio 2026: piramide ufficiale ISTAT per eta' al 1/1/2026 (1.591 residenti).
+    // fonte: istat-eta-2026
+    var MAL0 = [14, 22, 23, 49, 42, 33, 29, 45, 46, 42, 58, 72, 65, 63, 60, 53, 28, 47];
+    var FEM0 = [15, 24, 30, 35, 32, 31, 32, 41, 30, 47, 69, 68, 69, 69, 56, 68, 25, 59];
+    var POP0 = MAL0.map(function (m, i) { return m + FEM0[i]; });
     var P0 = POP0.reduce(function (a, b) { return a + b; }, 0);
     var NB = 18;
+    // #1061 fonte mancante: serve l'estrazione del Registro Imprese (Infocamere), con la data
     // Imprese attive con sede a Pescopagano: il Registro Imprese ne conta 629 iscritte,
     // ma molte sono cessate. Il numero attivo non e' noto con precisione, quindi lo
     // trattiamo come intervallo e i risultati escono come banda.
@@ -18,9 +19,19 @@
     var ASFR = { 3: 0.002, 4: 0.015, 5: 0.045, 6: 0.075, 7: 0.055, 8: 0.013, 9: 0.001 };
     var QX = [0.0006, 0.0001, 0.0001, 0.0003, 0.0004, 0.0005, 0.0006, 0.0009, 0.0015, 0.0025,
         0.004, 0.007, 0.011, 0.017, 0.028, 0.045, 0.075, 0.095];
-    var MIGW = [0, 0.02, 0.03, 0.15, 0.20, 0.13, 0.15, 0.10, 0.07, 0.05, 0.03, 0.02, 0.02, 0.01, 0.01, 0.005, 0.003, 0.002];
-    var mws = MIGW.reduce(function (a, b) { return a + b; }, 0);
-    MIGW = MIGW.map(function (w) { return w / mws; });
+    // Quota delle uscite nette dell'anno presa da ogni fascia. Curva teorica: picco a 20-24.
+    var MIGW_THEORY = [0, 0.02, 0.03, 0.15, 0.20, 0.13, 0.15, 0.10, 0.07, 0.05, 0.03, 0.02, 0.02, 0.01, 0.01, 0.005, 0.003, 0.002];
+    // #1162 curva misurata: coorti ISTAT 2002-2022 e 2006-2026 (docs/studi/chi-parte-e-chi-torna.md,
+    // kalman/migration_by_age.py), fasce 0-64. I valori negativi sono rientri (15-19, 50-64).
+    // Sopra i 65 anni le tabelle misurano i morti: restano i valori teorici.
+    // Spenta di default: i numeri pubblicati usano ancora la curva teorica (opts.migCurve = 'measured').
+    var MIGW_MEASURED = [0.060, -0.005, 0.031, -0.048, 0.075, 0.068, 0.419, 0.243, 0.180, 0.080, -0.007, -0.079, -0.047, 0.01, 0.01, 0.005, 0.003, 0.002];
+    var MIG_CURVE_DEFAULT = 'theory';
+    function normalised(w) {
+        var s = w.reduce(function (a, b) { return a + b; }, 0);
+        return w.map(function (x) { return x / s; });
+    }
+    var MIGW_CURVES = { theory: normalised(MIGW_THEORY), measured: normalised(MIGW_MEASURED) };
     var femShare = POP0.map(function (p, i) { return p > 0 ? FEM0[i] / p : 0.5; });
 
     var FERT_LO = 3, FERT_HI = 9, ALPHA = 0.206, DELTA = 0.08, KFERT = 1.552, PHIC0 = 0.551;
@@ -35,17 +46,34 @@
     // paese si spopola: e' una decisione sanitaria regionale. Nel modello e' un datore di
     // lavoro gia' compreso nella calibrazione di base; se chiude, il paese perde quei posti.
     var HOSP_JOBS_LOCAL = 45;   // valore centrale: non e' pubblicato, nella UI e' uno slider
-    // Pompaggio idroelettrico Edison-Webuild sulla diga di Saetta: 700 milioni, 210 MW,
-    // cantiere di 70 mesi con maestranze locali. Al 2026 attende ancora la concessione
+    // fonte: edison-tgnews-2024, edison-repubblica-2025, webuild-edison-2024
+    // Pompaggio idroelettrico Edison-Webuild sulla diga di Saetta: 700 milioni, 270-290 MW,
+    // cantiere di 70 mesi con maestranze locali. Fonti (#1061): 700 milioni e 70 mesi, TG News TV
+    // 22/02/2024 (ing. Bellini, Edison) tgnewstv.it/2024/02/22/pescopagano-edison-presenta-il-progetto-
+    // di-pompaggio-idroelettrico/; 270 MW il progetto del 2021, la Repubblica 21/03/2023; 290 MW,
+    // la Repubblica 24/03/2025 («Edison: cantieri per 400 megawatt»). Nessuna fonte dice 210 MW.
+    // Accordo Edison-Webuild e iter MASE/Regione: comunicato Webuild 10/07/2024. Al 2026 attende ancora la concessione
     // regionale e l'autorizzazione ministeriale, quindi e' uno scenario condizionale.
-    var DAM_YEARS = 6;          // 70 mesi di cantiere
+    var DAM_YEARS = 6;          // 70 mesi di cantiere (fonte: edison-tgnews-2024)
     var DAM_PEAK_LOCAL = 70;    // valore centrale: non e' pubblicato, nella UI e' uno slider
     var DAM_PERMANENT = 12;     // presidio di esercizio dopo la messa in servizio
     var START_YEAR = 2026, MC = 120;
+    // Saldo migratorio netto di base (persone in meno l'anno): il filtro sulla serie ISTAT
+    // 2001-2025 da' 8,0 +- 4,2; l'intervallo all'80% e' UNCERTAINTY.mig.
+    var MIG_BASE = 8;
+    // Quante persone in piu' tiene in paese un posto di lavoro, come livello e non ogni anno
+    // (#1192, pih-system-models PR 9): Conza ~1,1 per posto (ISTAT 2002-2025), letteratura
+    // 0,5-1,4 (Bartik 1991; Decressin e Fatas 1995).
+    var JOBS_K = { lo: 0.5, mid: 1.0, hi: 1.4 };
+    // Interruttore, spento: null tiene il vecchio termine 0,55 * posti ogni anno e i numeri
+    // pubblicati. Si accende (JOBS_K.mid) insieme alla curva misurata (#1162), alle coppie
+    // (#1187) e alla partenza da 1.591, in un solo cambio delle cifre.
+    var JOBS_K_DEFAULT = null;
 
-    // popolazione residente al 31 dicembre, 2001-2025 (l'ultimo valore e la stima ISTAT al 1/1/2026)
+    // popolazione residente al 31 dicembre, 2001-2025 (ISTAT)
+    // fonte: istat-bilancio-pescopagano
     var REAL_POP = [2147, 2155, 2140, 2122, 2112, 2081, 2080, 2057, 2045, 2029,
-        2016, 2006, 1969, 1957, 1910, 1881, 1851, 1807, 1777, 1727, 1702, 1664, 1648, 1616, 1597];
+        2016, 2006, 1969, 1957, 1910, 1881, 1851, 1807, 1777, 1727, 1702, 1664, 1648, 1616, 1591];
     var REAL_YEARS = [];
     for (var ry = 0; ry < REAL_POP.length; ry++) REAL_YEARS.push(2001 + ry);
 
@@ -115,8 +143,14 @@
 
     function project(opts, stochastic) {
         opts = opts || {};
+        var jobsK = opts.jobsK === undefined ? JOBS_K_DEFAULT : opts.jobsK;
+        // Forma a livello: ogni anno il saldo porta la popolazione a quella dello stesso
+        // scenario senza effetto dei posti, piu' jobsK persone per posto, sotto il tetto di case.
+        // Se i posti spariscono, chi e' in piu' parte.
+        var noJobsPop = jobsK == null ? null
+            : project(merge(opts, { jobsK: null, jobsMigOff: true }), false).pop;
         var svc = opts.svc == null ? 2 : opts.svc;
-        var migBase = opts.mig == null ? 10 : opts.mig;
+        var migBase = opts.mig == null ? MIG_BASE : opts.mig;
         var supp = opts.supp || 0, cap = opts.cap || 0;
         var fertMul = opts.fertMul == null ? 1 : opts.fertMul;
         var years = opts.years || 60;
@@ -125,6 +159,7 @@
         var couplesMul = opts.couples0 == null ? 1 : opts.couples0;
         var tourism = opts.tourism == null ? 0 : opts.tourism;
         var remote = opts.remote == null ? 0 : opts.remote;
+        var MIGW = MIGW_CURVES[opts.migCurve] || MIGW_CURVES[MIG_CURVE_DEFAULT];
         var biz0 = (opts.biz0 == null ? BIZ_MID : opts.biz0) * scale;
         var pop = POP0.map(function (p) { return p * scale; });
         var fem = FEM0.map(function (f) { return f * scale; });
@@ -223,7 +258,10 @@
             var damDelta = damNow - damJobs(t - 1, opts);
             var hospJobs = opts.hospJobs == null ? HOSP_JOBS_LOCAL : opts.hospJobs;
             var hospShock = (!hospOpen && t < 5) ? -hospJobs / 5 : 0;
-            var netMig = -migBase * scale + 0.55 * (jobs + remoteJobs) * headroom
+            var jobsMig = opts.jobsMigOff ? 0
+                : noJobsPop ? Math.min(noJobsPop[t] + jobsK * (jobs + remoteJobs), capPop) - tot
+                    : 0.55 * (jobs + remoteJobs) * headroom;
+            var netMig = -migBase * scale + jobsMig
                 + 1.2 * (damDelta + hospShock)
                 + 0.15 * damNow * headroom
                 - (schoolOpen ? 0 : 4 * scale);
@@ -247,7 +285,9 @@
     // Intervallo di incertezza sui parametri. L'ampiezza e' guidata dall'emigrazione
     // di base (il saldo migratorio oscilla molto di anno in anno) e dalla fecondita.
     // Il numero di imprese, pur non noto con precisione, sposta il risultato di ~1 abitante.
-    var UNCERTAINTY = { mig: [8, 14], fertMul: [0.85, 1.15] };
+    // mig: #1159 (filtro ISTAT 2001-2025, 8,0 +- 4,2, intervallo all'80%); jobsK: #1193.
+    // Con la forma a livello entra anche jobsK, il dubbio piu' grande negli scenari con le startup.
+    var UNCERTAINTY = { mig: [1, 15], fertMul: [0.85, 1.15], jobsK: [JOBS_K.lo, JOBS_K.hi] };
 
     function merge(a, b) {
         var out = {}, k;
@@ -261,13 +301,24 @@
         var years = opts.years || 60;
         var lo = [], hi = [], y;
         for (y = 0; y <= years; y++) { lo.push(Infinity); hi.push(-Infinity); }
+        var jk = opts.jobsK === undefined ? JOBS_K_DEFAULT : opts.jobsK;
+        var ks = jk == null ? [null] : [jk].concat(UNCERTAINTY.jobsK);
         for (var i = 0; i < UNCERTAINTY.mig.length; i++) {
             for (var j = 0; j < UNCERTAINTY.fertMul.length; j++) {
-                var r = project(merge(opts, { mig: UNCERTAINTY.mig[i], fertMul: UNCERTAINTY.fertMul[j] }), false);
-                for (y = 0; y <= years; y++) {
-                    if (r.pop[y] < lo[y]) lo[y] = r.pop[y];
-                    if (r.pop[y] > hi[y]) hi[y] = r.pop[y];
+                for (var kk = 0; kk < ks.length; kk++) {
+                    var r = project(merge(opts, { mig: UNCERTAINTY.mig[i], fertMul: UNCERTAINTY.fertMul[j], jobsK: ks[kk] }), false);
+                    for (y = 0; y <= years; y++) {
+                        if (r.pop[y] < lo[y]) lo[y] = r.pop[y];
+                        if (r.pop[y] > hi[y]) hi[y] = r.pop[y];
+                    }
                 }
+            }
+        }
+        for (var k2 = 0; k2 < UNCERTAINTY.jobsK.length && jk != null; k2++) {
+            var rk = project(merge(opts, { jobsK: UNCERTAINTY.jobsK[k2] }), false);
+            for (y = 0; y <= years; y++) {
+                if (rk.pop[y] < lo[y]) lo[y] = rk.pop[y];
+                if (rk.pop[y] > hi[y]) hi[y] = rk.pop[y];
             }
         }
         var b = band(opts, 40);   // le bande sono dominate dai parametri, non dal caso
@@ -341,6 +392,91 @@
         return lo;
     }
 
+
+    // ── Sensibilita' a una condizione iniziale ───────────────────────────────
+    // Muovendo un cursore si vede la traiettoria cambiare, ma non si vede se
+    // quel cursore conta. Qui si spazza il parametro su tutto il suo intervallo
+    // tenendo fermo il resto, e si restituisce il ventaglio delle traiettorie
+    // piu' una misura di quanto sposta l'esito al 2056, in percentuale.
+    var SWEEPABLE = {
+        // condizioni iniziali
+        popScale: { lo: 0.5, hi: 5.0 },
+        couples0: { lo: 0.6, hi: 1.4 },
+        housing: { lo: 1600, hi: 4000 },
+        biz0: { lo: 60, hi: 220 },
+        ageSkew: { lo: -0.4, hi: 0.4 },
+        // leve del Hub
+        attractIdea: { lo: 0, hi: 15 },
+        supp: { lo: 0, hi: 10 },
+        cap: { lo: 0, hi: 10 },
+        svc: { lo: 0, hi: 10 },
+        // economia del territorio
+        remote: { lo: 0, hi: 10 },
+        tourism: { lo: 0, hi: 10 },
+        // infrastrutture: contano solo se il rispettivo interruttore le mette
+        // in gioco, e la pagina lo dice invece di lasciar muovere un cursore
+        // inerte.
+        damPeak: { lo: 0, hi: 200, needs: 'dam' },
+        hospJobs: { lo: 0, hi: 150, needs: 'noHospital' },
+        // demografia di base
+        mig: { lo: 0, hi: 30 },
+        fertMul: { lo: 0.5, hi: 2.0 }
+    };
+
+    function sensitivity(opts, key, steps) {
+        var range = SWEEPABLE[key];
+        if (!range) return null;
+        steps = steps || 7;
+        var base = project(opts, false);
+        var n = base.pop.length;
+        var lo = new Array(n), hi = new Array(n), curves = [];
+        for (var i = 0; i < n; i++) { lo[i] = Infinity; hi[i] = -Infinity; }
+        var endLo = Infinity, endHi = -Infinity;
+        for (var s = 0; s < steps; s++) {
+            var v = range.lo + (range.hi - range.lo) * (s / (steps - 1));
+            var o = merge(opts, {});
+            o[key] = v;
+            var run = project(o, false);
+            curves.push({ v: v, pop: run.pop });
+            for (var k = 0; k < n; k++) {
+                if (run.pop[k] < lo[k]) lo[k] = run.pop[k];
+                if (run.pop[k] > hi[k]) hi[k] = run.pop[k];
+            }
+            var end = run.pop[n - 1];
+            if (end < endLo) endLo = end;
+            if (end > endHi) endHi = end;
+        }
+        // Quanto pesa: il ventaglio finale rapportato all'esito corrente. Se il
+        // parametro riscala la popolazione di partenza il confronto va fatto a
+        // parita' di scala, altrimenti "conta molto" vuol dire solo "e' grande".
+        var baseEnd = base.pop[n - 1] || 1;
+        var spread = (endHi - endLo) / baseEnd;
+        var relative = key === 'popScale'
+            ? relativeSpread(curves, n)
+            : spread;
+        return {
+            key: key, lo: lo, hi: hi, curves: curves,
+            base: base.pop, endLo: endLo, endHi: endHi,
+            spread: spread, relative: relative,
+            matters: relative >= 0.08
+        };
+    }
+
+    // Per la scala di popolazione il confronto giusto e' fra i rapporti
+    // finale/iniziale: se raddoppiando gli abitanti raddoppia solo l'esito, il
+    // sistema non ha reagito, ha solo cambiato unita' di misura.
+    function relativeSpread(curves, n) {
+        var lo = Infinity, hi = -Infinity;
+        for (var i = 0; i < curves.length; i++) {
+            var pop = curves[i].pop;
+            var ratio = pop[n - 1] / (pop[0] || 1);
+            if (ratio < lo) lo = ratio;
+            if (ratio > hi) hi = ratio;
+        }
+        var mid = (hi + lo) / 2 || 1;
+        return (hi - lo) / mid;
+    }
+
     function paramsFromStages(stages, extra) {
         var total = stages.idea + stages.preseed + stages.seed + stages.seriesa;
         var supp = clamp(stages.seed * 1.2 + stages.seriesa * 2.0, 0, 10);
@@ -348,22 +484,23 @@
         var svc = clamp(2 + total * 0.7 + stages.seed * 0.4 + stages.seriesa * 0.8, 2, 10);
         return {
             attractIdea: total, supp: supp, cap: cap, svc: svc,
-            mig: (extra && extra.mig) || 10,
+            mig: (extra && extra.mig != null) ? extra.mig : MIG_BASE,
             years: (extra && extra.years) || 60
         };
     }
 
     global.PescoSim = {
         project: project, band: band, envelope: envelope, kalmanTrend: kalmanTrend,
-        breakEven: breakEven,
-        UNCERTAINTY: UNCERTAINTY,
+        breakEven: breakEven, sensitivity: sensitivity, SWEEPABLE: SWEEPABLE,
+        UNCERTAINTY: UNCERTAINTY, MIG_BASE: MIG_BASE, MIGW_CURVES: MIGW_CURVES, MIG_CURVE_DEFAULT: MIG_CURVE_DEFAULT,
+        JOBS_K: JOBS_K, jobsLevelOn: JOBS_K_DEFAULT != null,
         HOSP_JOBS_LOCAL: HOSP_JOBS_LOCAL, DAM_PEAK_LOCAL: DAM_PEAK_LOCAL,
         DAM_YEARS: DAM_YEARS, DAM_PERMANENT: DAM_PERMANENT,
         PRESETS: PRESETS, paramsFromStages: paramsFromStages,
         BAND_LABELS: BAND_LABELS, POP0: POP0, FEM0: FEM0, MAL0: MAL0,
         REAL_YEARS: REAL_YEARS, REAL_POP: REAL_POP, STAGE_JOBS: STAGE_JOBS,
         constants: { P0: P0, B0: BIZ_MID, BIZ_LO: BIZ_LO, BIZ_MID: BIZ_MID, BIZ_HI: BIZ_HI,
-            CAP_POP: CAP_POP, SCH_THR: SCH_THR, START_YEAR: START_YEAR, YEARS: 60 }
+            CAP_POP: CAP_POP, SCH_THR: SCH_THR, START_YEAR: START_YEAR, MIG_BASE: MIG_BASE, YEARS: 60 }
     };
     global.PescoSimAdv = global.PescoSim;
 })(window);

@@ -12,9 +12,9 @@ var t = {};
 S.SCENARIOS.forEach(function (s) { t[s.name] = S.tornado(s); });
 
 // la sandbox riproduce le cifre pubblicate: il tornado parte dallo stesso modello del sito
-check(t['Senza fondatori'].base === 582, 'base senza fondatori = 582 (' + t['Senza fondatori'].base + ')');
-check(t['5 idee l\'anno'].base === 1270, 'base 5 idee l\'anno = 1270 (' + t['5 idee l\'anno'].base + ')');
-check(t['Scenario PIH'].base === 1952, 'base Scenario PIH = 1952 (' + t['Scenario PIH'].base + ')');
+check(t['Senza fondatori'].base === 643, 'base senza fondatori = 643 (' + t['Senza fondatori'].base + ')');
+check(t['5 idee l\'anno'].base === 1310, 'base 5 idee l\'anno = 1310 (' + t['5 idee l\'anno'].base + ')');
+check(t['Scenario PIH'].base === 1968, 'base Scenario PIH = 1968 (' + t['Scenario PIH'].base + ')');
 
 // ogni parametro tocca davvero il modello in almeno uno scenario, tranne gli addetti per impresa
 // (la domanda limita le imprese prima della manodopera, quindi il valore non entra mai in gioco)
@@ -26,13 +26,17 @@ S.PARAMS.forEach(function (p) {
 });
 
 function top(name) { return t[name].rows[0]; }
-check(top('Senza fondatori').key === 'mig', 'senza fondatori: in testa l\'emigrazione di base');
+// senza fondatori contano la mortalita' (19,9%) e le partenze di base (17,7%), quasi alla pari
+check(top('Senza fondatori').key === 'qx', 'senza fondatori: in testa la mortalita\'');
+check(t['Senza fondatori'].rows[1].key === 'mig', 'senza fondatori: seconde le partenze di base');
 check(top('Scenario PIH').key === 'housing', 'Scenario PIH: in testa il tetto di case disponibili');
 check(top('5 idee l\'anno').key === 'housing', '5 idee l\'anno: in testa il tetto di case disponibili');
 
-// la frase dell'issue: l'emigrazione di base fra 8 e 14 sposta il 2056 senza fondatori del 31%
+// le partenze di base nella banda pubblicata (da 1 a 15 l'anno, centro 8) spostano il 2056
+// senza fondatori da 898 a 448 abitanti, il 70% del valore centrale
 var mig = S.PARAMS[0], zero = S.SCENARIOS[0];
-var pct = Math.round(100 * (S.popAt(mig, 0.8, zero) - S.popAt(mig, 1.4, zero)) / 582);
-check(pct === 31, 'emigrazione 8-14 sposta il risultato del ' + pct + '%');
+var lo = S.popAt(mig, 1 / S.MIG_BASE, zero), hi = S.popAt(mig, 15 / S.MIG_BASE, zero);
+var pct = Math.round(100 * (lo - hi) / 643);
+check(lo === 898 && hi === 448 && pct === 70, 'partenze 1-15: da ' + lo + ' a ' + hi + ' abitanti, il ' + pct + '%');
 
 process.exit(failed ? 1 : 0);
