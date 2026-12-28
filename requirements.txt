@@ -1,0 +1,3 @@
+# Python 3.11 o piu' recente. Solo per lo studio (studio/kalman); il modello del sito vuole solo Node 20.
+numpy==2.5.1
+scipy==1.18.0

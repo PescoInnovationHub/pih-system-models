@@ -1,0 +1,29 @@
+
+start 2026: filter d 9.6 a 0.93 q 0.98 couples 167, gross arrivals 26.1/yr
+year  real  filter median (80%)   agents median (80%)   | fixed rates: counts  agents median (80%)
+2031     -  1432 (1378-1483)       1430 (1381-1484)       |   1432  1429 (1402-1454)
+2036     -  1263 (1154-1370)       1270 (1149-1365)       |   1265  1254 (1216-1297)
+2046     -  916 (716-1203)         912 (598-1173)         |    926  879 (819-948)
+2052     -  715 (531-1153)         714 (256-1137)         |    716  662 (597-730)
+fertile couples and births per year: counts model (fixed rates) vs agents (median; mean births)
+  2026 couples  167 vs  167 (fixed rates  167), share of women 15-49 in a couple 0.67 vs 0.67, births  6.6 vs  6.6
+  2027 couples  162 vs  144 (fixed rates  145), share of women 15-49 in a couple 0.68 vs 0.60, births  6.3 vs  6.0
+  2031 couples  142 vs   90 (fixed rates   90), share of women 15-49 in a couple 0.68 vs 0.43, births  5.4 vs  4.2
+  2036 couples  120 vs   68 (fixed rates   66), share of women 15-49 in a couple 0.69 vs 0.39, births  4.6 vs  3.2
+  2046 couples   81 vs   36 (fixed rates   31), share of women 15-49 in a couple 0.76 vs 0.34, births  3.1 vs  2.2
+  2051 couples   62 vs   23 (fixed rates   19), share of women 15-49 in a couple 0.86 vs 0.32, births  2.2 vs  1.5
+
+start 2010: filter d 1.3 a 1.19 q 1.06 couples 264, gross arrivals 51.1/yr
+year  real  filter median (80%)   agents median (80%)   | fixed rates: counts  agents median (80%)
+2015  1950  1954 (1902-2006)       1944 (1877-1990)       |   1955  1951 (1914-1976)
+2020  1777  1854 (1732-1963)       1828 (1690-1924)       |   1852  1826 (1782-1875)
+2026  1591  1725 (1491-1932)       1678 (1442-1852)       |   1721  1684 (1616-1734)
+births 2010-2025: counts (fixed rates) 197, agents median 151, real 161
+
+start 2015: filter d 8.9 a 1.21 q 0.94 couples 241, gross arrivals 41.3/yr
+year  real  filter median (80%)   agents median (80%)   | fixed rates: counts  agents median (80%)
+2020  1777  1817 (1768-1868)       1817 (1768-1864)       |   1817  1808 (1777-1839)
+2026  1591  1624 (1505-1758)       1622 (1503-1731)       |   1628  1606 (1549-1646)
+births 2015-2025: counts (fixed rates) 119, agents median 96, real 91
+
+runs per case 200, seed 6935, total N s
