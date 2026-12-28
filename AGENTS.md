@@ -68,8 +68,14 @@ quale parametro merita di essere misurato meglio.
 ## Struttura
 
 ```
-borgo/     il modello demografico ed economico di Pescopagano
+borgo/     il modello demografico ed economico di Pescopagano (sim_model.js copiato dal sito)
+studio/    filtro di Kalman, prova sul passato, simulazione per abitanti (copiati dal sito) e risultati
+dati/      i ritagli dei file ISTAT, con fonte, data e impronta
 webapp/    le sonde di stima sulla dinamica della piattaforma
 tests/     i test che agganciano le cifre pubblicate al modello
-docs/      note di calibrazione e fonti
+tools/     importa_dal_sito.sh (copia i file dal sito a un commit), estrai_istat.py, rifai_studio.py
+SOURCE     il commit del sito da cui vengono i file copiati
+
+I file elencati in SOURCE non si modificano qui: si correggono nel sito e si rilancia
+tools/importa_dal_sito.sh. Poi make test e make studio.
 ```

@@ -1,0 +1,18 @@
+# File copiati dal repository del sito del Pesco Innovation Hub.
+# Non si modificano a mano: si rilancia tools/importa_dal_sito.sh.
+# I commenti dei file copiati citano numeri di lavoro del repository del sito (come #1162):
+# qui non si possono aprire. Che cosa fanno i file lo spiegano README.md e studio/README.md.
+commit 85e7c465d8512d1de3cd6f585a87caf5590c72a0
+data   2026-12-28T03:54:38+01:00
+#
+# sha256                                                            file qui <- file nel sito
+0147931c1c72b0a93d55a5c9b25faee606df01de1165cd12bbd67e029837b8c3  borgo/sim_model.js <- static/js/sim_model.js
+532d6670fa42b88ad54bbf73a7f9ac28562dd99b6ebb9dcabdae27ed736570c8  studio/kalman/data.py <- docs/studi/kalman/data.py
+730809bed46ec938fd4fcebe45bd380759fbcc2d5f38c6aeb60380d448c5c056  studio/kalman/model.py <- docs/studi/kalman/model.py
+9b633ecbf5f6a11ab0fc4c81781e35e2b439085c58c36b5f891bac590c4075ba  studio/kalman/ekf.py <- docs/studi/kalman/ekf.py
+8c7c3015915e621e8e347b662459793f02fb4d589716b47745ab9e974ce59680  studio/kalman/final.py <- docs/studi/kalman/final.py
+999b6249454776c8f5a550b7bf351a68b71a31f0a9a84ebbc755e233a39d4b00  studio/kalman/corner_backtest.py <- docs/studi/kalman/corner_backtest.py
+808cd40dd4a9fff77c0599be25651080ea12acc0309dbac32ac9a3f371ea89c9  studio/kalman/agents.py <- docs/studi/kalman/agents.py
+d367bb350f779d332b7be01d5eb3ff44f56ddc864b1e026f33ea72a7109d0b1c  studio/kalman/migration_by_age.py <- docs/studi/kalman/migration_by_age.py
+aee2ac18fb57e7dee5b6457ef6b203d652664b77f481da799b780bde8c317df0  studio/kalman/test_agents.py <- docs/studi/kalman/test_agents.py
+169065b711a84b28c2e0209aaf876f28338330cb30b92c0cb94245fd54776080  studio/kalman/test_balance.py <- docs/studi/kalman/test_balance.py
